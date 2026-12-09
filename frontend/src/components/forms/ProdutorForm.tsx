@@ -12,6 +12,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { produtoresAPI } from '@/lib/api';
 
@@ -88,6 +89,7 @@ const produtorSchema = z.object({
   telefone: z.string().optional(),
   email: z.string().email('Email inválido').optional().or(z.literal('')),
   cidade: z.string().optional(),
+  usa_embalagem_propria: z.boolean().default(false),
 });
 
 type ProdutorFormValues = z.infer<typeof produtorSchema>;
@@ -115,6 +117,7 @@ export default function ProdutorForm({
       telefone: '',
       email: '',
       cidade: '',
+      usa_embalagem_propria: false,
     },
   });
 
@@ -127,6 +130,7 @@ export default function ProdutorForm({
         telefone: initialValues.telefone ?? '',
         email: initialValues.email ?? '',
         cidade: initialValues.cidade ?? '',
+        usa_embalagem_propria: initialValues.usa_embalagem_propria ?? false,
       });
     }
   }, [form, initialValues]);
@@ -140,6 +144,7 @@ export default function ProdutorForm({
         state_registration: values.inscricao_estadual || null,
         city: values.cidade || null,
         contact: values.telefone || values.email || null,
+        uses_own_packaging: values.usa_embalagem_propria,
       };
 
       const created = producerId
@@ -246,6 +251,24 @@ export default function ProdutorForm({
                 <Input placeholder="Cidade" {...field} />
               </FormControl>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="usa_embalagem_propria"
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <label className="inline-flex h-10 items-center gap-3 rounded-md border px-3 text-sm font-semibold">
+                  <span>Usa embalagem própria</span>
+                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} />
+                </label>
+              </FormControl>
+              <p className="text-xs text-muted-foreground">
+                Novos fretes deste produtor já vêm com embalagem própria marcada.
+              </p>
             </FormItem>
           )}
         />

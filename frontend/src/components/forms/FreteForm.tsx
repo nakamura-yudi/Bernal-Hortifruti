@@ -178,6 +178,18 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
 
   const selectedProducerId = form.watch('producer_id');
 
+  const producerUsesOwnPackaging = (producerId: string) =>
+    Boolean(produtores.find((produtor) => String(produtor.id) === producerId)?.uses_own_packaging);
+
+  // Applied only when the user picks a producer, so editing a saved freight keeps its items as stored.
+  const handleProducerChange = (producerId: string) => {
+    form.setValue('producer_id', producerId, { shouldValidate: true, shouldDirty: true });
+    const ownPackaging = producerUsesOwnPackaging(producerId);
+    form.getValues('items').forEach((_, index) => {
+      form.setValue(`items.${index}.own_packaging`, ownPackaging, { shouldDirty: true });
+    });
+  };
+
   useEffect(() => {
     loadProducerProductPrices(selectedProducerId ? Number(selectedProducerId) : undefined);
   }, [selectedProducerId]);
@@ -471,7 +483,7 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
                   <SearchCombobox
                     value={field.value}
                     placeholder="Selecione um produtor"
-                    onChange={field.onChange}
+                    onChange={handleProducerChange}
                     options={produtores.map((produtor) => ({
                       value: String(produtor.id),
                       label: produtor.name ?? produtor.nome ?? 'Produtor',
@@ -727,7 +739,7 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
                 product_id: '',
                 quantity: 1,
                 package_type_id: '',
-                own_packaging: false,
+                own_packaging: producerUsesOwnPackaging(form.getValues('producer_id')),
                 discount_per_unit: 0,
                 service_ids: [],
               })

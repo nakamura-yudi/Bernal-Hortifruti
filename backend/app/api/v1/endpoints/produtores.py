@@ -36,6 +36,7 @@ def create_produtor(
         state_registration=payload.state_registration,
         city=payload.city,
         contact=payload.contact,
+        uses_own_packaging=payload.uses_own_packaging,
     )
     db.add(produtor)
     db.commit()
@@ -64,6 +65,7 @@ def update_produtor(
     produtor.state_registration = payload.state_registration
     produtor.city = payload.city
     produtor.contact = payload.contact
+    produtor.uses_own_packaging = payload.uses_own_packaging
     db.commit()
     db.refresh(produtor)
     return ProdutorRead.model_validate(produtor)

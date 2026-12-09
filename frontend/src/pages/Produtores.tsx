@@ -281,6 +281,7 @@ export default function Produtores() {
                             cpf_cnpj: produtor.document ?? produtor.cpf_cnpj ?? '',
                             telefone: produtor.contact ?? produtor.telefone ?? '',
                             cidade: produtor.city ?? produtor.cidade ?? '',
+                            usa_embalagem_propria: Boolean(produtor.uses_own_packaging),
                           }}
                           onSuccess={() => {
                             setOpenEdit(false);

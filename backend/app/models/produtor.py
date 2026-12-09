@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import String
+from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -17,6 +17,9 @@ class Produtor(Base):
     state_registration: Mapped[str | None] = mapped_column(String(30))
     city: Mapped[str | None] = mapped_column(String(120))
     contact: Mapped[str | None] = mapped_column(String(120))
+    uses_own_packaging: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     freights: Mapped[list["Frete"]] = relationship(back_populates="producer")
     package_deliveries: Mapped[list["PackageDelivery"]] = relationship(

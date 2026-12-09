@@ -7,6 +7,7 @@ class ProdutorBase(BaseModel):
     state_registration: str | None = None
     city: str | None = None
     contact: str | None = None
+    uses_own_packaging: bool = False
 
 
 class ProdutorCreate(ProdutorBase):
