@@ -43,6 +43,8 @@ DEFAULT_PERMISSIONS = [
     "maintenance:edit",
     "price:view",
     "price:edit",
+    "diesel:view",
+    "diesel:edit",
 ]
 
 ROLE_PERMISSIONS = {
@@ -62,6 +64,8 @@ ROLE_PERMISSIONS = {
         "service:view",
         "maintenance:view",
         "price:view",
+        "diesel:view",
+        "diesel:edit",
     ],
     "FINANCEIRO": [
         "freight:view",
@@ -72,6 +76,7 @@ ROLE_PERMISSIONS = {
         "company:view",
         "product:view",
         "price:view",
+        "diesel:view",
     ],
 }
 

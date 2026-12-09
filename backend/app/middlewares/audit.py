@@ -37,6 +37,9 @@ _RESOURCE_MAP: dict[str, str] = {
     "package_deliveries": "entrega",
     "package_stock": "estoque",
     "reports": "relatório",
+    "tanques-diesel": "tanque de diesel",
+    "entradas-diesel": "entrada de diesel",
+    "abastecimentos": "abastecimento",
 }
 
 # Sufixos de sub-rota que determinam uma ação específica

@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   Tag,
   Wrench,
+  Fuel,
   Car,
   LogOut,
   Menu,
@@ -49,6 +50,7 @@ const navigation = [
   { name: 'Serviços', href: '/servicos', icon: ShoppingBag },
   { name: 'Frota', href: '/frota', icon: Car },
   { name: 'Manutenções', href: '/manutencoes', icon: Wrench },
+  { name: 'Diesel', href: '/diesel', icon: Fuel },
 ];
 
 const adminNavigation = [

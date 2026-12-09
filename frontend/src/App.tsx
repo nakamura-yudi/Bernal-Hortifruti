@@ -27,6 +27,7 @@ import Manutencoes from "./pages/Manutencoes";
 import TipoManutencaoFormPage from "./pages/TipoManutencaoForm";
 import ManutencaoRealizadaFormPage from "./pages/ManutencaoRealizadaForm";
 import ListaPrecos from "./pages/ListaPrecos";
+import Diesel from "./pages/Diesel";
 import Usuarios from "./pages/Usuarios";
 import Perfis from "./pages/Perfis";
 import Auditoria from "./pages/Auditoria";
@@ -67,6 +68,7 @@ const App = () => (
             <Route path="/frota" element={<Frota />} />
             <Route path="/frota/new" element={<VeiculoFormPage />} />
             <Route path="/manutencoes" element={<Manutencoes />} />
+            <Route path="/diesel" element={<Diesel />} />
             <Route path="/manutencoes/tipos/new" element={<TipoManutencaoFormPage />} />
             <Route path="/manutencoes/new" element={<ManutencaoRealizadaFormPage />} />
             <Route path="/contas-firma" element={<ContasFirma />} />

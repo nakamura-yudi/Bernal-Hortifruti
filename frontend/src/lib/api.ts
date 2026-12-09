@@ -373,6 +373,87 @@ export const fretesAPI = {
   },
 };
 
+// Diesel API
+export type DieselTank = {
+  id: number;
+  name: string;
+  capacity_liters: number;
+  is_active: boolean;
+  notes: string | null;
+  balance_liters: number;
+  total_in_liters: number;
+  total_out_liters: number;
+  average_price: number | null;
+};
+
+export type DieselTankInput = Pick<DieselTank, 'name' | 'capacity_liters' | 'is_active' | 'notes'>;
+
+export type DieselEntry = {
+  id: number;
+  tank_id: number;
+  entry_date: string;
+  liters: number;
+  unit_price: number;
+  supplier: string | null;
+  invoice_number: string | null;
+  notes: string | null;
+};
+
+export type DieselEntryInput = Omit<DieselEntry, 'id'>;
+
+export type DieselFueling = {
+  id: number;
+  tank_id: number;
+  veiculo_id: number;
+  fueling_date: string;
+  liters: number;
+  odometer_km: number | null;
+  driver_name: string | null;
+  notes: string | null;
+};
+
+export type DieselFuelingInput = Omit<DieselFueling, 'id'>;
+
+export type VehicleConsumption = {
+  veiculo_id: number;
+  total_liters: number;
+  fuelings: number;
+  km_traveled: number | null;
+  km_per_liter: number | null;
+};
+
+export const dieselAPI = {
+  listTanks: async (): Promise<DieselTank[]> => (await api.get('/tanques-diesel')).data,
+  createTank: async (data: DieselTankInput): Promise<DieselTank> =>
+    (await api.post('/tanques-diesel', data)).data,
+  updateTank: async (id: number, data: DieselTankInput): Promise<DieselTank> =>
+    (await api.put(`/tanques-diesel/${id}`, data)).data,
+  deleteTank: async (id: number) => {
+    await api.delete(`/tanques-diesel/${id}`);
+  },
+
+  listEntries: async (): Promise<DieselEntry[]> => (await api.get('/entradas-diesel')).data,
+  createEntry: async (data: DieselEntryInput): Promise<DieselEntry> =>
+    (await api.post('/entradas-diesel', data)).data,
+  updateEntry: async (id: number, data: DieselEntryInput): Promise<DieselEntry> =>
+    (await api.put(`/entradas-diesel/${id}`, data)).data,
+  deleteEntry: async (id: number) => {
+    await api.delete(`/entradas-diesel/${id}`);
+  },
+
+  listFuelings: async (): Promise<DieselFueling[]> => (await api.get('/abastecimentos')).data,
+  createFueling: async (data: DieselFuelingInput): Promise<DieselFueling> =>
+    (await api.post('/abastecimentos', data)).data,
+  updateFueling: async (id: number, data: DieselFuelingInput): Promise<DieselFueling> =>
+    (await api.put(`/abastecimentos/${id}`, data)).data,
+  deleteFueling: async (id: number) => {
+    await api.delete(`/abastecimentos/${id}`);
+  },
+
+  consumption: async (params?: { start?: string; end?: string }): Promise<VehicleConsumption[]> =>
+    (await api.get('/abastecimentos/consumo', { params })).data,
+};
+
 // Veículos API
 export const veiculosAPI = {
   list: async () => {

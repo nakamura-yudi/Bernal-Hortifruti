@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.models.associations import role_permissions, user_permissions, user_roles
 from app.models.company_product_price import CompanyProductPrice
+from app.models.diesel import DieselEntry, DieselFueling, DieselTank
 from app.models.embalagem import Embalagem
 from app.models.firma import Firma
 from app.models.frete import FreightItem, FreightItemService, FreightPackageItem, FreightServiceRate, Frete
@@ -26,6 +27,9 @@ from app.models.user import User
 __all__ = [
     "Base",
     "CompanyProductPrice",
+    "DieselEntry",
+    "DieselFueling",
+    "DieselTank",
     "Embalagem",
     "Firma",
     "FreightItem",
