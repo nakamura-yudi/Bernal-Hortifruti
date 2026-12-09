@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -37,12 +38,26 @@ const veiculoSchema = z.object({
 
 type VeiculoFormValues = z.infer<typeof veiculoSchema>;
 
+export type VeiculoData = {
+  id: number;
+  plate: string;
+  model: string;
+  brand: string;
+  year: number;
+  type: string;
+  is_third_party: boolean;
+  current_km: number;
+  status: string;
+  notes: string | null;
+};
+
 interface VeiculoFormProps {
+  veiculo?: VeiculoData;
   onSuccess?: (veiculo?: any) => void;
   onCancel?: () => void;
 }
 
-export default function VeiculoForm({ onSuccess, onCancel }: VeiculoFormProps) {
+export default function VeiculoForm({ veiculo, onSuccess, onCancel }: VeiculoFormProps) {
   const form = useForm<VeiculoFormValues>({
     resolver: zodResolver(veiculoSchema),
     defaultValues: {
@@ -58,6 +73,22 @@ export default function VeiculoForm({ onSuccess, onCancel }: VeiculoFormProps) {
     },
   });
 
+  useEffect(() => {
+    if (veiculo) {
+      form.reset({
+        placa: veiculo.plate ?? '',
+        modelo: veiculo.model ?? '',
+        marca: veiculo.brand ?? '',
+        ano: veiculo.year ? String(veiculo.year) : '',
+        tipo: veiculo.type ?? 'caminhao',
+        terceiro: Boolean(veiculo.is_third_party),
+        km_atual: String(veiculo.current_km ?? 0),
+        status: veiculo.status ?? 'ativo',
+        observacoes: veiculo.notes ?? '',
+      });
+    }
+  }, [form, veiculo]);
+
   const onSubmit = async (values: VeiculoFormValues) => {
     try {
       const payload = {
@@ -72,14 +103,16 @@ export default function VeiculoForm({ onSuccess, onCancel }: VeiculoFormProps) {
         notes: values.observacoes || null,
       };
 
-      const created = await veiculosAPI.create(payload);
+      const saved = veiculo
+        ? await veiculosAPI.update(String(veiculo.id), payload)
+        : await veiculosAPI.create(payload);
 
-      toast.success('Veículo cadastrado com sucesso!');
+      toast.success(veiculo ? 'Veículo atualizado com sucesso!' : 'Veículo cadastrado com sucesso!');
       form.reset();
-      onSuccess?.(created);
+      onSuccess?.(saved);
     } catch (error: any) {
-      console.error('Erro ao cadastrar veículo:', error);
-      toast.error(error.response?.data?.message || 'Erro ao cadastrar veículo');
+      console.error('Erro ao salvar veículo:', error);
+      toast.error(error.response?.data?.detail || 'Erro ao salvar veículo');
     }
   };
 
@@ -109,7 +142,7 @@ export default function VeiculoForm({ onSuccess, onCancel }: VeiculoFormProps) {
                 <FormLabel>Tipo de Veículo</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -219,7 +252,7 @@ export default function VeiculoForm({ onSuccess, onCancel }: VeiculoFormProps) {
               <FormLabel>Status</FormLabel>
               <Select
                 onValueChange={field.onChange}
-                defaultValue={field.value}
+                value={field.value}
               >
                 <FormControl>
                   <SelectTrigger>

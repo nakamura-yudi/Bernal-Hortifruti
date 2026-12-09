@@ -52,7 +52,7 @@ export default function Frota() {
 
   const handleDelete = async (veiculoId: number) => {
     try {
-      await veiculosAPI.delete(veiculoId);
+      await veiculosAPI.delete(String(veiculoId));
       setVeiculos((prev) => prev.filter((item) => item.id !== veiculoId));
       toast.success('Veículo excluído com sucesso!');
     } catch (error: any) {
@@ -187,6 +187,7 @@ export default function Frota() {
                         </DialogHeader>
                         {selected && (
                           <VeiculoForm
+                            veiculo={selected}
                             onSuccess={() => {
                               setOpenEdit(false);
                               loadVeiculos();
