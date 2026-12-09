@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
   AlertDialog,
@@ -196,16 +197,17 @@ export default function Produtores() {
             </p>
           ) : (
             <div className="space-y-3">
-              <div className="hidden grid-cols-[2fr_1fr_1fr_160px] gap-3 rounded-md bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
+              <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_160px] gap-3 rounded-md bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
                 <span>Produtor</span>
                 <span>Documento</span>
                 <span>Cidade</span>
+                <span>Embalagem própria</span>
                 <span className="text-right">Ações</span>
               </div>
               {filteredProdutores.map((produtor) => (
                 <div
                   key={produtor.id}
-                  className="grid gap-4 rounded-xl border bg-background/80 px-4 py-4 shadow-sm transition hover:border-primary/30 hover:shadow-md sm:grid-cols-[2fr_1fr_1fr_160px]"
+                  className="grid gap-4 rounded-xl border bg-background/80 px-4 py-4 shadow-sm transition hover:border-primary/30 hover:shadow-md sm:grid-cols-[2fr_1fr_1fr_1fr_160px]"
                 >
                   <div>
                     <p className="text-base font-semibold text-foreground">{produtor.name ?? produtor.nome}</p>
@@ -221,6 +223,13 @@ export default function Produtores() {
                   </div>
                   <div className="text-sm text-muted-foreground">
                     {produtor.city ?? produtor.cidade ?? 'Sem cidade'}
+                  </div>
+                  <div className="text-sm">
+                    {produtor.uses_own_packaging ? (
+                      <Badge>Sim</Badge>
+                    ) : (
+                      <span className="text-muted-foreground">Não</span>
+                    )}
                   </div>
                   <div className="flex items-center justify-end gap-2">
                     <Dialog open={openView && selected?.id === produtor.id} onOpenChange={setOpenView}>
@@ -252,6 +261,7 @@ export default function Produtores() {
                             )}
                             <p><strong>Cidade:</strong> {selected.city ?? 'Sem cidade'}</p>
                             <p><strong>Contato:</strong> {selected.contact ?? 'Sem contato'}</p>
+                            <p><strong>Embalagem própria:</strong> {selected.uses_own_packaging ? 'Sim' : 'Não'}</p>
                           </div>
                         )}
                       </DialogContent>
