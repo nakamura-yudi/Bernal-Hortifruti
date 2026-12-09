@@ -47,7 +47,6 @@ def create_company_product_price(
         producer_id=payload.producer_id,
         product_id=payload.product_id,
         unit_price=payload.unit_price,
-        unit=payload.unit,
     )
     db.add(price)
     try:
@@ -80,7 +79,6 @@ def update_company_product_price(
     price.producer_id = payload.producer_id
     price.product_id = payload.product_id
     price.unit_price = payload.unit_price
-    price.unit = payload.unit
     try:
         db.commit()
     except IntegrityError as exc:

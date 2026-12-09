@@ -40,7 +40,7 @@ const navigation = [
   { name: 'Cargas', href: '/cargas', icon: Layers3 },
   { name: 'Produtores', href: '/produtores', icon: Users },
   { name: 'Firmas', href: '/firmas', icon: Building2 },
-  { name: 'Lista de Precos', href: '/lista-precos', icon: Tag },
+  { name: 'Lista de Preços', href: '/lista-precos', icon: Tag },
   { name: 'Produtos', href: '/produtos', icon: Apple },
   { name: 'Embalagens', href: '/embalagens', icon: Box },
   { name: 'Pagamentos', href: '/pagamentos', icon: Wallet },

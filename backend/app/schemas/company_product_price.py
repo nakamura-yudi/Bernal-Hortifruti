@@ -7,14 +7,12 @@ class CompanyProductPriceCreate(BaseModel):
     producer_id: int
     product_id: int
     unit_price: float = Field(gt=0)
-    unit: str = "caixa"
 
 
 class CompanyProductPriceUpdate(BaseModel):
     producer_id: int
     product_id: int
     unit_price: float = Field(gt=0)
-    unit: str = "caixa"
 
 
 class CompanyProductPriceRead(CompanyProductPriceCreate):

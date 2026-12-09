@@ -30,32 +30,28 @@ import {
   CommandInput,
   CommandItem,
 } from '@/components/ui/command';
-import { produtoresAPI, producerProductPricesAPI, embalagensAPI, produtosAPI } from '@/lib/api';
+import { produtoresAPI, producerProductPricesAPI, produtosAPI } from '@/lib/api';
 import { toast } from 'sonner';
 
 type Producer = { id: number; name: string };
-type Product = { id: number; name: string; default_unit?: string };
-type PackageType = { id: number; name: string };
+type Product = { id: number; name: string };
 type PriceRow = {
   id: number;
   producer_id: number;
   product_id: number;
   unit_price: number;
-  unit: string;
 };
 
 type FormValues = {
   producer_id: string;
   product_id: string;
   unit_price: string;
-  unit: string;
 };
 
 const defaultFormValues: FormValues = {
   producer_id: '',
   product_id: '',
   unit_price: '',
-  unit: 'caixa',
 };
 
 type ComboOption = {
@@ -111,7 +107,6 @@ export default function ListaPrecos() {
   const [producers, setProducers] = useState<Producer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [prices, setPrices] = useState<PriceRow[]>([]);
-  const [packageTypes, setPackageTypes] = useState<PackageType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [openCreate, setOpenCreate] = useState(false);
@@ -129,15 +124,13 @@ export default function ListaPrecos() {
   const loadAll = async () => {
     setIsLoading(true);
     try {
-      const [producersData, productsData, packagesData, pricesData] = await Promise.all([
+      const [producersData, productsData, pricesData] = await Promise.all([
         produtoresAPI.list(),
         produtosAPI.list(),
-        embalagensAPI.list(),
         producerProductPricesAPI.list(),
       ]);
       setProducers(Array.isArray(producersData) ? producersData : producersData?.items ?? []);
       setProducts(Array.isArray(productsData) ? productsData : productsData?.items ?? []);
-      setPackageTypes(Array.isArray(packagesData) ? packagesData : packagesData?.items ?? []);
       setPrices(Array.isArray(pricesData) ? pricesData : pricesData?.items ?? []);
     } catch (error) {
       console.error('Erro ao carregar lista de preços:', error);
@@ -164,8 +157,8 @@ export default function ListaPrecos() {
   }, [prices, filterProducer, filterProduct]);
 
   const handleCreate = async () => {
-    if (!createForm.producer_id || !createForm.product_id || !createForm.unit || !createForm.unit_price) {
-      toast.error('Preencha produtor, produto, caixa e preço');
+    if (!createForm.producer_id || !createForm.product_id || !createForm.unit_price) {
+      toast.error('Preencha produtor, produto e preço');
       return;
     }
     setIsSaving(true);
@@ -174,7 +167,6 @@ export default function ListaPrecos() {
         producer_id: Number(createForm.producer_id),
         product_id: Number(createForm.product_id),
         unit_price: Number(createForm.unit_price),
-        unit: createForm.unit || 'caixa',
       });
       toast.success('Preço cadastrado com sucesso');
       setCreateForm(defaultFormValues);
@@ -194,7 +186,6 @@ export default function ListaPrecos() {
       producer_id: String(row.producer_id),
       product_id: String(row.product_id),
       unit_price: String(Number(row.unit_price).toFixed(2)),
-      unit: row.unit || 'caixa',
     });
     setOpenEdit(true);
   };
@@ -203,8 +194,8 @@ export default function ListaPrecos() {
     if (!selected) {
       return;
     }
-    if (!editForm.producer_id || !editForm.product_id || !editForm.unit || !editForm.unit_price) {
-      toast.error('Preencha produtor, produto, caixa e preço');
+    if (!editForm.producer_id || !editForm.product_id || !editForm.unit_price) {
+      toast.error('Preencha produtor, produto e preço');
       return;
     }
     setIsSaving(true);
@@ -213,7 +204,6 @@ export default function ListaPrecos() {
         producer_id: Number(editForm.producer_id),
         product_id: Number(editForm.product_id),
         unit_price: Number(editForm.unit_price),
-        unit: editForm.unit || 'caixa',
       });
       toast.success('Preço atualizado com sucesso');
       setOpenEdit(false);
@@ -286,18 +276,6 @@ export default function ListaPrecos() {
                     options={products.map((product) => ({
                       value: String(product.id),
                       label: product.name,
-                    }))}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Caixa</Label>
-                  <SearchCombobox
-                    value={createForm.unit}
-                    placeholder="Selecione"
-                    onChange={(value) => setCreateForm((prev) => ({ ...prev, unit: value }))}
-                    options={packageTypes.map((packageType) => ({
-                      value: packageType.name,
-                      label: packageType.name,
                     }))}
                   />
                 </div>
@@ -376,21 +354,19 @@ export default function ListaPrecos() {
             <p className="text-center text-muted-foreground py-8">Nenhum preço cadastrado.</p>
           ) : (
             <div className="space-y-3">
-              <div className="hidden grid-cols-[2fr_2fr_1fr_1fr_120px] gap-3 rounded-md bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
+              <div className="hidden grid-cols-[2fr_2fr_1fr_120px] gap-3 rounded-md bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
                 <span>Produtor</span>
                 <span>Produto</span>
-                <span>Caixa</span>
                 <span>Preço</span>
-                <span className="text-right">Acoes</span>
+                <span className="text-right">Ações</span>
               </div>
               {filteredPrices.map((row) => (
                 <div
                   key={row.id}
-                  className="grid gap-4 rounded-xl border bg-background/80 px-4 py-4 shadow-sm sm:grid-cols-[2fr_2fr_1fr_1fr_120px]"
+                  className="grid gap-4 rounded-xl border bg-background/80 px-4 py-4 shadow-sm sm:grid-cols-[2fr_2fr_1fr_120px]"
                 >
                   <div className="text-sm">{producerById.get(row.producer_id) ?? `ID ${row.producer_id}`}</div>
                   <div className="text-sm">{productById.get(row.product_id)?.name ?? `ID ${row.product_id}`}</div>
-                  <div className="text-sm">{row.unit || productById.get(row.product_id)?.default_unit || 'caixa'}</div>
                   <div className="text-sm font-medium">R$ {Number(row.unit_price).toFixed(2)}</div>
                   <div className="flex items-center justify-end gap-2">
                     <Button size="icon" variant="ghost" onClick={() => handleOpenEdit(row)}>
@@ -452,18 +428,6 @@ export default function ListaPrecos() {
                 options={products.map((product) => ({
                   value: String(product.id),
                   label: product.name,
-                }))}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Caixa</Label>
-              <SearchCombobox
-                value={editForm.unit}
-                placeholder="Selecione"
-                onChange={(value) => setEditForm((prev) => ({ ...prev, unit: value }))}
-                options={packageTypes.map((packageType) => ({
-                  value: packageType.name,
-                  label: packageType.name,
                 }))}
               />
             </div>
