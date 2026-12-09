@@ -42,16 +42,15 @@ class FreteService:
             raise ValueError(f"Missing freight rate for product_id={product_id}")
         return rate
 
-    def _resolve_unit_rate(self, producer_id: int, product_id: int, unit: str | None = None) -> Decimal:
-        company_price = None
-        if unit:
-            company_price = self.session.scalar(
-                select(CompanyProductPrice).where(
-                    CompanyProductPrice.producer_id == producer_id,
-                    CompanyProductPrice.product_id == product_id,
-                    CompanyProductPrice.unit == unit,
-                )
+    def _resolve_unit_rate(self, producer_id: int, product_id: int) -> Decimal:
+        # The price list is keyed by producer + product only; the package used in
+        # the freight does not affect which price applies.
+        company_price = self.session.scalar(
+            select(CompanyProductPrice).where(
+                CompanyProductPrice.producer_id == producer_id,
+                CompanyProductPrice.product_id == product_id,
             )
+        )
         if company_price:
             return Decimal(str(company_price.unit_price))
 
@@ -142,7 +141,7 @@ class FreteService:
         for item in payload.items:
             if not self.session.get(Produto, item.product_id):
                 raise ValueError(f"Product not found: {item.product_id}")
-            unit_rate = self._resolve_unit_rate(payload.producer_id, item.product_id, item.unit)
+            unit_rate = self._resolve_unit_rate(payload.producer_id, item.product_id)
             quantity = Decimal(str(item.quantity))
             base_total += unit_rate * quantity
             freight_item = FreightItem(
@@ -234,7 +233,7 @@ class FreteService:
         for item in payload.items:
             if not self.session.get(Produto, item.product_id):
                 raise ValueError(f"Product not found: {item.product_id}")
-            unit_rate = self._resolve_unit_rate(payload.producer_id, item.product_id, item.unit)
+            unit_rate = self._resolve_unit_rate(payload.producer_id, item.product_id)
             quantity = Decimal(str(item.quantity))
             base_total += unit_rate * quantity
             freight_item = FreightItem(

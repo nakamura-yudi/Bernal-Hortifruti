@@ -314,8 +314,7 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
   const producerProductPriceMap = useMemo(() => {
     const map = new Map<string, number>();
     producerProductPrices.forEach((item) => {
-      const unit = String(item.unit ?? 'caixa').trim().toLowerCase();
-      map.set(`${item.producer_id}-${item.product_id}-${unit}`, Number(item.unit_price ?? 0));
+      map.set(`${item.producer_id}-${item.product_id}`, Number(item.unit_price ?? 0));
     });
     return map;
   }, [producerProductPrices]);
@@ -335,10 +334,9 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
     return packageUnitById.get(packageTypeId) ?? 'caixa';
   };
 
-  const getUnitRate = (producerId: number, productId: number, packageTypeId?: number) => {
+  const getUnitRate = (producerId: number, productId: number) => {
     if (producerId > 0 && productId > 0) {
-      const unit = getItemUnit(packageTypeId).trim().toLowerCase();
-      const producerRate = producerProductPriceMap.get(`${producerId}-${productId}-${unit}`);
+      const producerRate = producerProductPriceMap.get(`${producerId}-${productId}`);
       if (typeof producerRate === 'number') {
         return producerRate;
       }
@@ -376,12 +374,11 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
     const producerId = Number(form.watch('producer_id') || 0);
     return watchedItems.reduce((sum, item) => {
       const productId = Number(item.product_id || 0);
-      const packageTypeId = Number(item.package_type_id || 0);
       const quantity = Number(item.quantity || 0);
-      const rate = getUnitRate(producerId, productId, packageTypeId);
+      const rate = getUnitRate(producerId, productId);
       return sum + rate * quantity;
     }, 0);
-  }, [watchedItems, producerProductPriceMap, productRateMap, selectedProducerId, packageUnitById]);
+  }, [watchedItems, producerProductPriceMap, productRateMap, selectedProducerId]);
 
   const packagingTotal = useMemo(() => {
     return watchedItems.reduce((sum, item) => {
@@ -700,7 +697,6 @@ export default function FreteForm({ freteId, initialValues, onSuccess, onCancel 
                     getUnitRate(
                       Number(form.watch('producer_id') || 0),
                       Number(form.watch(`items.${index}.product_id`) || 0),
-                      Number(form.watch(`items.${index}.package_type_id`) || 0),
                     )
                   ).toFixed(2)}
                   {' | '}Embalagem: R${' '}
