@@ -32,6 +32,7 @@ def create_firma(
             )
     firma = Firma(
         name=payload.name,
+        trade_name=payload.trade_name,
         document=payload.document,
         state_registration=payload.state_registration,
         city=payload.city,
@@ -60,6 +61,7 @@ def update_firma(
                 status_code=status.HTTP_409_CONFLICT, detail="Company document already exists"
             )
     firma.name = payload.name
+    firma.trade_name = payload.trade_name
     firma.document = payload.document
     firma.state_registration = payload.state_registration
     firma.city = payload.city

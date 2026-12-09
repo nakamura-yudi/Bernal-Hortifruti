@@ -48,6 +48,7 @@ const isValidCnpj = (value: string) => {
 
 const firmaSchema = z.object({
   nome: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres'),
+  nome_fantasia: z.string().optional(),
   documento: z
     .string()
     .refine((value) => !value || isValidCnpj(value), 'CNPJ inválido'),
@@ -77,6 +78,7 @@ export default function FirmaForm({
     resolver: zodResolver(firmaSchema),
     defaultValues: {
       nome: '',
+      nome_fantasia: '',
       documento: '',
       cidade: '',
       contato: '',
@@ -87,6 +89,7 @@ export default function FirmaForm({
     if (initialValues) {
       form.reset({
         nome: initialValues.nome ?? '',
+        nome_fantasia: initialValues.nome_fantasia ?? '',
         documento: formatCnpj(initialValues.documento ?? ''),
         inscricao_estadual: initialValues.inscricao_estadual ?? '',
         cidade: initialValues.cidade ?? '',
@@ -100,6 +103,7 @@ export default function FirmaForm({
     try {
       const payload = {
         name: values.nome,
+        trade_name: values.nome_fantasia?.trim() || null,
         document: onlyDigits(values.documento) || null,
         state_registration: values.inscricao_estadual || null,
         city: values.cidade || null,
@@ -132,6 +136,20 @@ export default function FirmaForm({
               <FormLabel>Nome *</FormLabel>
               <FormControl>
                 <Input placeholder="Nome da firma" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="nome_fantasia"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nome fantasia</FormLabel>
+              <FormControl>
+                <Input placeholder="Como a firma é conhecida (opcional)" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

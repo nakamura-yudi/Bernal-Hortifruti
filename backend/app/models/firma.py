@@ -13,6 +13,7 @@ class Firma(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    trade_name: Mapped[str | None] = mapped_column(String(255))
     document: Mapped[str | None] = mapped_column(String(30), unique=True)
     state_registration: Mapped[str | None] = mapped_column(String(30))
     city: Mapped[str | None] = mapped_column(String(120))

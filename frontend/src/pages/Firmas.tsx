@@ -41,7 +41,7 @@ export default function Firmas() {
     if (!term) {
       return true;
     }
-    const content = `${firma.name ?? ''} ${firma.document ?? ''} ${firma.city ?? ''} ${firma.contact ?? ''}`.toLowerCase();
+    const content = `${firma.name ?? ''} ${firma.trade_name ?? ''} ${firma.document ?? ''} ${firma.city ?? ''} ${firma.contact ?? ''}`.toLowerCase();
     return content.includes(term);
   });
 
@@ -164,7 +164,7 @@ export default function Firmas() {
             </p>
           </div>
           <Input
-            placeholder="Buscar por firma, CNPJ, cidade ou contato..."
+            placeholder="Buscar por firma, nome fantasia, CNPJ, cidade ou contato..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full sm:max-w-sm"
@@ -192,6 +192,7 @@ export default function Firmas() {
                 >
                   <div>
                     <p className="text-base font-semibold text-foreground">{firma.name ?? firma.nome}</p>
+                    {firma.trade_name && <p className="text-sm text-foreground/80">{firma.trade_name}</p>}
                     <p className="text-sm text-muted-foreground">{firma.contact ?? 'Sem contato'}</p>
                   </div>
                   <div className="text-center text-sm text-muted-foreground">
@@ -224,6 +225,7 @@ export default function Firmas() {
                         {selected && (
                           <div className="space-y-2 text-sm">
                             <p><strong>Nome:</strong> {selected.name}</p>
+                            {selected.trade_name && <p><strong>Nome fantasia:</strong> {selected.trade_name}</p>}
                             <p>
                               <strong>CNPJ:</strong>{' '}
                               {selected.document ?? selected.documento ?? 'Sem CNPJ'}
@@ -259,6 +261,7 @@ export default function Firmas() {
                           companyId={firma.id}
                           initialValues={{
                             nome: firma.name ?? '',
+                            nome_fantasia: firma.trade_name ?? '',
                             documento: firma.document ?? '',
                             cidade: firma.city ?? '',
                             contato: firma.contact ?? '',

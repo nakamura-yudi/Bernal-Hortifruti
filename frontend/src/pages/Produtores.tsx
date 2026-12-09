@@ -42,7 +42,7 @@ export default function Produtores() {
     if (!term) {
       return true;
     }
-    const content = `${produtor.name ?? ''} ${produtor.document ?? ''} ${produtor.city ?? ''} ${produtor.contact ?? ''}`.toLowerCase();
+    const content = `${produtor.name ?? ''} ${produtor.trade_name ?? ''} ${produtor.document ?? ''} ${produtor.city ?? ''} ${produtor.contact ?? ''}`.toLowerCase();
     return content.includes(term);
   });
 
@@ -182,7 +182,7 @@ export default function Produtores() {
             </p>
           </div>
           <Input
-            placeholder="Buscar por produtor, documento, cidade ou contato..."
+            placeholder="Buscar por produtor, nome fantasia, documento, cidade ou contato..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="w-full sm:max-w-sm"
@@ -211,6 +211,7 @@ export default function Produtores() {
                 >
                   <div>
                     <p className="text-base font-semibold text-foreground">{produtor.name ?? produtor.nome}</p>
+                    {produtor.trade_name && <p className="text-sm text-foreground/80">{produtor.trade_name}</p>}
                     <p className="text-sm text-muted-foreground">
                       {produtor.contact ?? produtor.telefone ?? 'Sem contato'}
                     </p>
@@ -252,6 +253,7 @@ export default function Produtores() {
                         {selected && (
                           <div className="space-y-2 text-sm">
                             <p><strong>Nome:</strong> {selected.name}</p>
+                            {selected.trade_name && <p><strong>Nome fantasia:</strong> {selected.trade_name}</p>}
                             <p>
                               <strong>{documentLabel(selected.document)}:</strong>{' '}
                               {selected.document ? formatCpfCnpj(selected.document) : 'Sem documento'}
@@ -288,6 +290,7 @@ export default function Produtores() {
                           producerId={produtor.id}
                           initialValues={{
                             nome: produtor.name ?? produtor.nome ?? '',
+                            nome_fantasia: produtor.trade_name ?? '',
                             cpf_cnpj: produtor.document ?? produtor.cpf_cnpj ?? '',
                             telefone: produtor.contact ?? produtor.telefone ?? '',
                             cidade: produtor.city ?? produtor.cidade ?? '',

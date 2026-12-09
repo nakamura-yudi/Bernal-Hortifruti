@@ -32,6 +32,7 @@ def create_produtor(
             )
     produtor = Produtor(
         name=payload.name,
+        trade_name=payload.trade_name,
         document=payload.document,
         state_registration=payload.state_registration,
         city=payload.city,
@@ -61,6 +62,7 @@ def update_produtor(
                 status_code=status.HTTP_409_CONFLICT, detail="Producer document already exists"
             )
     produtor.name = payload.name
+    produtor.trade_name = payload.trade_name
     produtor.document = payload.document
     produtor.state_registration = payload.state_registration
     produtor.city = payload.city

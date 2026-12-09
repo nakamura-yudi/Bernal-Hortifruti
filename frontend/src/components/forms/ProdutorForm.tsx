@@ -82,6 +82,7 @@ const isValidCpfCnpj = (value: string) => {
 
 const produtorSchema = z.object({
   nome: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres'),
+  nome_fantasia: z.string().optional(),
   cpf_cnpj: z
     .string()
     .refine((value) => !value || isValidCpfCnpj(value), 'CPF/CNPJ inválido'),
@@ -113,6 +114,7 @@ export default function ProdutorForm({
     resolver: zodResolver(produtorSchema),
     defaultValues: {
       nome: '',
+      nome_fantasia: '',
       cpf_cnpj: '',
       telefone: '',
       email: '',
@@ -125,6 +127,7 @@ export default function ProdutorForm({
     if (initialValues) {
       form.reset({
         nome: initialValues.nome ?? '',
+        nome_fantasia: initialValues.nome_fantasia ?? '',
         cpf_cnpj: formatCpfCnpj(initialValues.cpf_cnpj ?? ''),
         inscricao_estadual: initialValues.inscricao_estadual ?? '',
         telefone: initialValues.telefone ?? '',
@@ -140,6 +143,7 @@ export default function ProdutorForm({
     try {
       const payload = {
         name: values.nome,
+        trade_name: values.nome_fantasia?.trim() || null,
         document: onlyDigits(values.cpf_cnpj) || null,
         state_registration: values.inscricao_estadual || null,
         city: values.cidade || null,
@@ -173,6 +177,20 @@ export default function ProdutorForm({
               <FormLabel>Nome *</FormLabel>
               <FormControl>
                 <Input placeholder="Nome do produtor" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="nome_fantasia"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nome fantasia</FormLabel>
+              <FormControl>
+                <Input placeholder="Como o produtor é conhecido (opcional)" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
