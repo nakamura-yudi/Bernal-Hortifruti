@@ -326,6 +326,15 @@ export const packageDeliveriesAPI = {
     const response = await api.post('/package-deliveries', data);
     return response.data;
   },
+
+  update: async (id: number, data: any) => {
+    const response = await api.put(`/package-deliveries/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number) => {
+    await api.delete(`/package-deliveries/${id}`);
+  },
 };
 
 // Estoque de Embalagens API

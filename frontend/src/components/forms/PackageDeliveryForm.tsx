@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Form,
   FormControl,
@@ -26,32 +27,58 @@ const deliverySchema = z.object({
   producer_id: z.string().min(1, 'Selecione um produtor'),
   package_type_id: z.string().min(1, 'Selecione a embalagem'),
   quantity: z.coerce.number().positive('Quantidade obrigatoria'),
+  skip_component_ids: z.array(z.number()).default([]),
 });
 
 type DeliveryFormValues = z.infer<typeof deliverySchema>;
 
+type PackageComponent = { component_id: number; component_name: string; quantity: number };
+
+export type EditableDelivery = {
+  id: number;
+  producer_id: number;
+  package_type_id: number;
+  quantity: number;
+  skip_component_ids: number[];
+};
+
 interface PackageDeliveryFormProps {
+  delivery?: EditableDelivery;
   onSuccess?: (delivery?: any) => void;
   onCancel?: () => void;
 }
 
-export default function PackageDeliveryForm({ onSuccess, onCancel }: PackageDeliveryFormProps) {
+const emptyValues: DeliveryFormValues = {
+  producer_id: '',
+  package_type_id: '',
+  quantity: 1,
+  skip_component_ids: [],
+};
+
+export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: PackageDeliveryFormProps) {
   const [produtores, setProdutores] = useState<any[]>([]);
   const [embalagens, setEmbalagens] = useState<any[]>([]);
 
   const form = useForm<DeliveryFormValues>({
     resolver: zodResolver(deliverySchema),
-    defaultValues: {
-      producer_id: '',
-      package_type_id: '',
-      quantity: 1,
-    },
+    defaultValues: emptyValues,
   });
 
   useEffect(() => {
     loadProdutores();
     loadEmbalagens();
   }, []);
+
+  useEffect(() => {
+    if (delivery) {
+      form.reset({
+        producer_id: String(delivery.producer_id),
+        package_type_id: String(delivery.package_type_id),
+        quantity: Number(delivery.quantity),
+        skip_component_ids: delivery.skip_component_ids,
+      });
+    }
+  }, [form, delivery]);
 
   const loadProdutores = async () => {
     try {
@@ -71,20 +98,38 @@ export default function PackageDeliveryForm({ onSuccess, onCancel }: PackageDeli
     }
   };
 
+  const selectedPackageId = form.watch('package_type_id');
+  const quantity = Number(form.watch('quantity') || 0);
+  const skipped = form.watch('skip_component_ids');
+  const components: PackageComponent[] =
+    embalagens.find((embalagem) => String(embalagem.id) === selectedPackageId)?.components ?? [];
+
+  const toggleComponent = (componentId: number, send: boolean) => {
+    const current = form.getValues('skip_component_ids');
+    form.setValue(
+      'skip_component_ids',
+      send ? current.filter((id) => id !== componentId) : [...current, componentId],
+    );
+  };
+
   const onSubmit = async (values: DeliveryFormValues) => {
     try {
+      const componentIds = new Set(components.map((component) => component.component_id));
       const payload = {
         producer_id: Number(values.producer_id),
         package_type_id: Number(values.package_type_id),
         quantity: Number(values.quantity),
+        skip_component_ids: values.skip_component_ids.filter((id) => componentIds.has(id)),
       };
-      const created = await packageDeliveriesAPI.create(payload);
-      toast.success('Envio de embalagem registrado com sucesso!');
-      form.reset({ producer_id: '', package_type_id: '', quantity: 1 });
-      onSuccess?.(created);
+      const saved = delivery
+        ? await packageDeliveriesAPI.update(delivery.id, payload)
+        : await packageDeliveriesAPI.create(payload);
+      toast.success(delivery ? 'Envio atualizado com sucesso!' : 'Envio de embalagem registrado com sucesso!');
+      form.reset(emptyValues);
+      onSuccess?.(saved);
     } catch (error: any) {
-      console.error('Erro ao registrar envio de embalagem:', error);
-      toast.error(error.response?.data?.message || 'Erro ao registrar envio de embalagem');
+      console.error('Erro ao salvar envio de embalagem:', error);
+      toast.error(error.response?.data?.detail || 'Erro ao salvar envio de embalagem');
     }
   };
 
@@ -154,6 +199,28 @@ export default function PackageDeliveryForm({ onSuccess, onCancel }: PackageDeli
             </FormItem>
           )}
         />
+
+        {components.length > 0 && (
+          <div className="space-y-2 rounded-md border p-3">
+            <p className="text-sm font-medium">Embalagens vinculadas</p>
+            <p className="text-xs text-muted-foreground">Desmarque as que não serão enviadas.</p>
+            {components.map((component) => {
+              const send = !skipped.includes(component.component_id);
+              return (
+                <label key={component.component_id} className="flex items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={send}
+                    onCheckedChange={(checked) => toggleComponent(component.component_id, checked === true)}
+                  />
+                  <span className="flex-1">{component.component_name}</span>
+                  <span className="text-muted-foreground">
+                    {send ? (quantity * Number(component.quantity)).toFixed(2) : '—'}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
 
         <div className="flex gap-3 justify-end">
           {onCancel && (

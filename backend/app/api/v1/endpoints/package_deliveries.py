@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_db, require_permissions
 from app.models.package_delivery import PackageDelivery
 from app.schemas.package_delivery import PackageDeliveryCreate, PackageDeliveryRead
-from app.services.embalagem_service import expand_components
+from app.services.package_delivery_service import (
+    PackageDeliveryNotFoundError,
+    PackageDeliveryService,
+)
 
 router = APIRouter(prefix="/package-deliveries", tags=["PackageDeliveries"])
 
@@ -25,22 +28,36 @@ def create_package_delivery(
     db: Session = Depends(get_db),
     _current_user=Depends(require_permissions("package:move")),
 ) -> PackageDeliveryRead:
-    delivery = PackageDelivery(
-        producer_id=payload.producer_id,
-        package_type_id=payload.package_type_id,
-        quantity=payload.quantity,
-    )
-    db.add(delivery)
-    for comp in expand_components(db, payload.package_type_id, payload.quantity):
-        db.add(PackageDelivery(
-            producer_id=payload.producer_id,
-            package_type_id=comp["package_type_id"],
-            quantity=comp["quantity"],
-        ))
     try:
-        db.commit()
-    except Exception as exc:  # pragma: no cover - basic constraint guard
-        db.rollback()
+        delivery = PackageDeliveryService(db).create(payload)
+    except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-    db.refresh(delivery)
     return PackageDeliveryRead.model_validate(delivery)
+
+
+@router.put("/{delivery_id}", response_model=PackageDeliveryRead)
+def update_package_delivery(
+    delivery_id: int,
+    payload: PackageDeliveryCreate,
+    db: Session = Depends(get_db),
+    _current_user=Depends(require_permissions("package:move")),
+) -> PackageDeliveryRead:
+    try:
+        delivery = PackageDeliveryService(db).update(delivery_id, payload)
+    except PackageDeliveryNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return PackageDeliveryRead.model_validate(delivery)
+
+
+@router.delete("/{delivery_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_package_delivery(
+    delivery_id: int,
+    db: Session = Depends(get_db),
+    _current_user=Depends(require_permissions("package:move")),
+) -> None:
+    try:
+        PackageDeliveryService(db).delete(delivery_id)
+    except PackageDeliveryNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

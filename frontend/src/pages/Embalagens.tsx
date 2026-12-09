@@ -31,9 +31,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Eye, Pencil, Trash2, Check, ChevronsUpDown } from 'lucide-react';
 import { embalagensAPI, fretesAPI, packageDeliveriesAPI, packageStockAPI, produtoresAPI } from '@/lib/api';
 import EmbalagemForm from '@/components/forms/EmbalagemForm';
-import PackageDeliveryForm from '@/components/forms/PackageDeliveryForm';
+import PackageDeliveryForm, { type EditableDelivery } from '@/components/forms/PackageDeliveryForm';
 import PackageStockEntryForm from '@/components/forms/PackageStockEntryForm';
 import { toast } from 'sonner';
+
+type DeliveryRow = {
+  id: number;
+  producer_id: number;
+  package_type_id: number;
+  quantity: number;
+  parent_delivery_id: number | null;
+  created_at: string;
+};
+
+type DeliveryWithComponents = DeliveryRow & { components: DeliveryRow[] };
 
 type ComboOption = {
   value: string;
@@ -96,6 +107,7 @@ export default function Embalagens() {
   const [openView, setOpenView] = useState(false);
   const [openEdit, setOpenEdit] = useState(false);
   const [openDelivery, setOpenDelivery] = useState(false);
+  const [editingDelivery, setEditingDelivery] = useState<EditableDelivery | null>(null);
   const [openStockEntry, setOpenStockEntry] = useState(false);
   const [filterProducerId, setFilterProducerId] = useState('all');
   const [filterPackageId, setFilterPackageId] = useState('all');
@@ -229,6 +241,54 @@ export default function Embalagens() {
       return a.packageTypeId - b.packageTypeId;
     });
   }, [deliveries, fretes, filterProducerId, filterPackageId]);
+
+  const deliveryHistory = useMemo(() => {
+    const componentsByParent = new Map<number, DeliveryRow[]>();
+    (deliveries as DeliveryRow[]).forEach((delivery) => {
+      if (delivery.parent_delivery_id) {
+        const list = componentsByParent.get(delivery.parent_delivery_id) ?? [];
+        list.push(delivery);
+        componentsByParent.set(delivery.parent_delivery_id, list);
+      }
+    });
+    return (deliveries as DeliveryRow[])
+      .filter((delivery) => !delivery.parent_delivery_id)
+      .filter((delivery) => filterProducerId === 'all' || delivery.producer_id === Number(filterProducerId))
+      .filter((delivery) => filterPackageId === 'all' || delivery.package_type_id === Number(filterPackageId))
+      .map((delivery): DeliveryWithComponents => ({
+        ...delivery,
+        components: componentsByParent.get(delivery.id) ?? [],
+      }));
+  }, [deliveries, filterProducerId, filterPackageId]);
+
+  const openEditDelivery = (delivery: DeliveryWithComponents) => {
+    const sentComponentIds = new Set(delivery.components.map((item) => item.package_type_id));
+    const linked: { component_id: number }[] =
+      embalagens.find((item) => item.id === delivery.package_type_id)?.components ?? [];
+    setEditingDelivery({
+      id: delivery.id,
+      producer_id: delivery.producer_id,
+      package_type_id: delivery.package_type_id,
+      quantity: Number(delivery.quantity),
+      skip_component_ids: linked
+        .map((item) => item.component_id)
+        .filter((id) => !sentComponentIds.has(id)),
+    });
+  };
+
+  const handleDeleteDelivery = async (id: number) => {
+    try {
+      await packageDeliveriesAPI.delete(id);
+      toast.success('Envio removido com sucesso');
+      loadDeliveries();
+    } catch (error) {
+      console.error('Erro ao remover envio de embalagem:', error);
+      toast.error(
+        (error as { response?: { data?: { detail?: string } } }).response?.data?.detail ||
+          'Erro ao remover envio de embalagem',
+      );
+    }
+  };
 
   const totalsEnvios = useMemo(() => {
     return reportRows.reduce(
@@ -691,6 +751,102 @@ export default function Embalagens() {
               )}
             </CardContent>
           </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Histórico de envios</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Edite ou exclua envios. As embalagens vinculadas acompanham o envio.
+              </p>
+            </CardHeader>
+            <CardContent>
+              {deliveryHistory.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">Nenhum envio registrado.</p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="hidden grid-cols-[1fr_2fr_2fr_1fr_100px] gap-3 rounded-md bg-muted/40 px-4 py-2 text-sm font-medium text-muted-foreground sm:grid">
+                    <span>Data</span>
+                    <span>Produtor</span>
+                    <span>Embalagem</span>
+                    <span>Quantidade</span>
+                    <span className="text-right">Ações</span>
+                  </div>
+                  {deliveryHistory.map((delivery) => (
+                    <div
+                      key={delivery.id}
+                      className="grid gap-3 rounded-xl border bg-background/80 px-4 py-4 shadow-sm sm:grid-cols-[1fr_2fr_2fr_1fr_100px]"
+                    >
+                      <div className="text-sm text-muted-foreground">
+                        {new Date(delivery.created_at).toLocaleDateString('pt-BR')}
+                      </div>
+                      <div className="text-sm font-medium">
+                        {producerNameById(delivery.producer_id) || `Produtor #${delivery.producer_id}`}
+                      </div>
+                      <div className="text-sm">
+                        <p>{packageNameById(delivery.package_type_id) || `Embalagem #${delivery.package_type_id}`}</p>
+                        {delivery.components.length > 0 && (
+                          <p className="text-xs text-muted-foreground">
+                            +{' '}
+                            {delivery.components
+                              .map(
+                                (item) =>
+                                  `${packageNameById(item.package_type_id)} (${Number(item.quantity).toFixed(2)})`,
+                              )
+                              .join(', ')}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-sm">{Number(delivery.quantity).toFixed(2)}</div>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button size="icon" variant="ghost" onClick={() => openEditDelivery(delivery)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="icon" variant="ghost" className="text-destructive hover:bg-destructive/10">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir envio</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                O envio e as embalagens vinculadas a ele serão removidos do saldo do produtor.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteDelivery(delivery.id)}>
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Dialog open={editingDelivery !== null} onOpenChange={(open) => !open && setEditingDelivery(null)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Editar envio</DialogTitle>
+              </DialogHeader>
+              {editingDelivery && (
+                <PackageDeliveryForm
+                  delivery={editingDelivery}
+                  onSuccess={() => {
+                    setEditingDelivery(null);
+                    loadDeliveries();
+                  }}
+                  onCancel={() => setEditingDelivery(null)}
+                />
+              )}
+            </DialogContent>
+          </Dialog>
         </TabsContent>
       </Tabs>
     </div>
