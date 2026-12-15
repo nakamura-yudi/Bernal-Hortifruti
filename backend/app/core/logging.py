@@ -30,6 +30,11 @@ def configure_logging(settings: Settings) -> None:
                 "handlers": ["console"],
                 "level": log_level,
             },
+            # Bibliotecas de PDF: em DEBUG geram dezenas de milhares de linhas por arquivo.
+            "loggers": {
+                "pdfminer": {"level": "WARNING"},
+                "pdfplumber": {"level": "WARNING"},
+            },
         }
     )
 
