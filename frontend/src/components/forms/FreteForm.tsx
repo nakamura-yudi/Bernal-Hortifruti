@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Check, ChevronsUpDown, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -14,14 +14,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from '@/components/ui/command';
+import { SearchCombobox } from '@/components/forms/SearchCombobox';
 import { toast } from 'sonner';
 import {
   cargasAPI,
@@ -38,64 +31,6 @@ import {
 
 const DEFAULT_ORIGIN = 'Irapuru';
 const DEFAULT_DESTINATION = 'Sao Paulo';
-
-type ComboOption = {
-  value: string;
-  label: string;
-};
-
-interface SearchComboboxProps {
-  value: string;
-  options: ComboOption[];
-  placeholder: string;
-  onChange: (value: string) => void;
-}
-
-function SearchCombobox({ value, options, placeholder, onChange }: SearchComboboxProps) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((option) => option.value === value);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between"
-        >
-          {selected?.label ?? placeholder}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-full p-0">
-        <Command>
-          <CommandInput placeholder="Buscar..." />
-          <CommandEmpty>Nenhum resultado.</CommandEmpty>
-          <CommandGroup>
-            {options.map((option) => (
-              <CommandItem
-                key={option.value}
-                value={option.label}
-                onSelect={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
-              >
-                <Check
-                  className={`mr-2 h-4 w-4 ${
-                    value === option.value ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-                {option.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 const freteSchema = z.object({
   producer_id: z.string().min(1, 'Selecione um produtor'),
