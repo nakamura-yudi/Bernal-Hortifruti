@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, func
+from sqlalchemy import Date, DateTime, ForeignKey, Numeric, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -17,6 +17,9 @@ class PackageDelivery(Base):
     producer_id: Mapped[int] = mapped_column(ForeignKey("producers.id"), nullable=False)
     package_type_id: Mapped[int] = mapped_column(ForeignKey("package_types.id"), nullable=False)
     quantity: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    delivery_date: Mapped[date] = mapped_column(
+        Date, nullable=False, default=date.today, server_default=func.current_date(), index=True
+    )
     # Set on rows generated from the package's linked components; they follow the parent on edit/delete.
     parent_delivery_id: Mapped[int | None] = mapped_column(
         ForeignKey("package_deliveries.id", ondelete="CASCADE"), index=True

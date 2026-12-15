@@ -41,6 +41,7 @@ type DeliveryRow = {
   package_type_id: number;
   quantity: number;
   parent_delivery_id: number | null;
+  delivery_date: string;
   created_at: string;
 };
 
@@ -270,6 +271,7 @@ export default function Embalagens() {
       producer_id: delivery.producer_id,
       package_type_id: delivery.package_type_id,
       quantity: Number(delivery.quantity),
+      delivery_date: delivery.delivery_date,
       skip_component_ids: linked
         .map((item) => item.component_id)
         .filter((id) => !sentComponentIds.has(id)),
@@ -777,7 +779,8 @@ export default function Embalagens() {
                       className="grid gap-3 rounded-xl border bg-background/80 px-4 py-4 shadow-sm sm:grid-cols-[1fr_2fr_2fr_1fr_100px]"
                     >
                       <div className="text-sm text-muted-foreground">
-                        {new Date(delivery.created_at).toLocaleDateString('pt-BR')}
+                        {/* Data pura (YYYY-MM-DD): formatar via Date deslocaria o dia pelo fuso. */}
+                        {delivery.delivery_date.split('-').reverse().join('/')}
                       </div>
                       <div className="text-sm font-medium">
                         {producerNameById(delivery.producer_id) || `Produtor #${delivery.producer_id}`}

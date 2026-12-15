@@ -136,3 +136,54 @@ def test_envio_com_produtor_ou_embalagem_inexistente_e_recusado(db_session, caix
         service.create(PackageDeliveryCreate(producer_id=999, package_type_id=caixa.id, quantity=1))
     with pytest.raises(ValueError):
         service.create(PackageDeliveryCreate(producer_id=produtor.id, package_type_id=999, quantity=1))
+
+
+def _datas(db_session) -> set:
+    return {row.delivery_date for row in db_session.scalars(select(PackageDelivery)).all()}
+
+
+def test_envio_registra_a_data_informada_inclusive_nas_vinculadas(db_session, caixa_com_tampa_e_divisoria):
+    from datetime import date
+
+    produtor, _, caixa, _, _ = caixa_com_tampa_e_divisoria
+
+    PackageDeliveryService(db_session).create(
+        PackageDeliveryCreate(
+            producer_id=produtor.id, package_type_id=caixa.id, quantity=10, delivery_date=date(2026, 12, 3)
+        )
+    )
+
+    assert _datas(db_session) == {date(2026, 12, 3)}
+
+
+def test_envio_sem_data_assume_hoje(db_session, caixa_com_tampa_e_divisoria):
+    from datetime import date
+
+    produtor, _, caixa, _, _ = caixa_com_tampa_e_divisoria
+
+    PackageDeliveryService(db_session).create(
+        PackageDeliveryCreate(producer_id=produtor.id, package_type_id=caixa.id, quantity=1)
+    )
+
+    assert _datas(db_session) == {date.today()}
+
+
+def test_editar_envio_altera_a_data_inclusive_das_vinculadas(db_session, caixa_com_tampa_e_divisoria):
+    from datetime import date
+
+    produtor, _, caixa, _, _ = caixa_com_tampa_e_divisoria
+    service = PackageDeliveryService(db_session)
+    envio = service.create(
+        PackageDeliveryCreate(
+            producer_id=produtor.id, package_type_id=caixa.id, quantity=10, delivery_date=date(2026, 12, 3)
+        )
+    )
+
+    service.update(
+        envio.id,
+        PackageDeliveryCreate(
+            producer_id=produtor.id, package_type_id=caixa.id, quantity=10, delivery_date=date(2026, 12, 5)
+        ),
+    )
+
+    assert _datas(db_session) == {date(2026, 12, 5)}

@@ -18,7 +18,9 @@ def list_package_deliveries(
     db: Session = Depends(get_db),
     _current_user=Depends(require_permissions("package:move")),
 ) -> list[PackageDeliveryRead]:
-    deliveries = db.scalars(select(PackageDelivery).order_by(PackageDelivery.created_at.desc())).all()
+    deliveries = db.scalars(select(PackageDelivery).order_by(
+            PackageDelivery.delivery_date.desc(), PackageDelivery.created_at.desc()
+        )).all()
     return [PackageDeliveryRead.model_validate(item) for item in deliveries]
 
 

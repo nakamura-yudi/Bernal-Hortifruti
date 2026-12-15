@@ -1,5 +1,7 @@
 """Service layer for package deliveries to producers."""
 
+from datetime import date
+
 from sqlalchemy.orm import Session
 
 from app.models.embalagem import Embalagem
@@ -23,6 +25,7 @@ class PackageDeliveryService:
             producer_id=payload.producer_id,
             package_type_id=payload.package_type_id,
             quantity=payload.quantity,
+            delivery_date=self._delivery_date(payload),
         )
         delivery.component_deliveries = self._build_components(payload)
         self.session.add(delivery)
@@ -38,6 +41,7 @@ class PackageDeliveryService:
         delivery.producer_id = payload.producer_id
         delivery.package_type_id = payload.package_type_id
         delivery.quantity = payload.quantity
+        delivery.delivery_date = self._delivery_date(payload)
         delivery.component_deliveries.clear()
         self.session.flush()
         delivery.component_deliveries = self._build_components(payload)
@@ -61,6 +65,10 @@ class PackageDeliveryService:
         if not self.session.get(Embalagem, payload.package_type_id):
             raise ValueError(f"Package type not found: {payload.package_type_id}")
 
+    @staticmethod
+    def _delivery_date(payload: PackageDeliveryCreate) -> date:
+        return payload.delivery_date or date.today()
+
     def _build_components(self, payload: PackageDeliveryCreate) -> list[PackageDelivery]:
         skipped = set(payload.skip_component_ids)
         return [
@@ -68,6 +76,7 @@ class PackageDeliveryService:
                 producer_id=payload.producer_id,
                 package_type_id=comp["package_type_id"],
                 quantity=comp["quantity"],
+                delivery_date=self._delivery_date(payload),
             )
             for comp in expand_components(self.session, payload.package_type_id, payload.quantity)
             if comp["package_type_id"] not in skipped

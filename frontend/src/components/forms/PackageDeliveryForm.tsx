@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SearchCombobox } from '@/components/forms/SearchCombobox';
 import { embalagensAPI, packageDeliveriesAPI, produtoresAPI } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -27,6 +28,7 @@ const deliverySchema = z.object({
   producer_id: z.string().min(1, 'Selecione um produtor'),
   package_type_id: z.string().min(1, 'Selecione a embalagem'),
   quantity: z.coerce.number().positive('Quantidade obrigatoria'),
+  delivery_date: z.string().min(1, 'Informe a data do envio'),
   skip_component_ids: z.array(z.number()).default([]),
 });
 
@@ -39,6 +41,7 @@ export type EditableDelivery = {
   producer_id: number;
   package_type_id: number;
   quantity: number;
+  delivery_date: string;
   skip_component_ids: number[];
 };
 
@@ -48,12 +51,15 @@ interface PackageDeliveryFormProps {
   onCancel?: () => void;
 }
 
-const emptyValues: DeliveryFormValues = {
+const todayIso = () => new Date().toLocaleDateString('sv-SE');
+
+const emptyValues = (): DeliveryFormValues => ({
   producer_id: '',
   package_type_id: '',
   quantity: 1,
+  delivery_date: todayIso(),
   skip_component_ids: [],
-};
+});
 
 export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: PackageDeliveryFormProps) {
   const [produtores, setProdutores] = useState<any[]>([]);
@@ -61,7 +67,7 @@ export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: P
 
   const form = useForm<DeliveryFormValues>({
     resolver: zodResolver(deliverySchema),
-    defaultValues: emptyValues,
+    defaultValues: emptyValues(),
   });
 
   useEffect(() => {
@@ -75,6 +81,7 @@ export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: P
         producer_id: String(delivery.producer_id),
         package_type_id: String(delivery.package_type_id),
         quantity: Number(delivery.quantity),
+        delivery_date: delivery.delivery_date,
         skip_component_ids: delivery.skip_component_ids,
       });
     }
@@ -119,13 +126,14 @@ export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: P
         producer_id: Number(values.producer_id),
         package_type_id: Number(values.package_type_id),
         quantity: Number(values.quantity),
+        delivery_date: values.delivery_date,
         skip_component_ids: values.skip_component_ids.filter((id) => componentIds.has(id)),
       };
       const saved = delivery
         ? await packageDeliveriesAPI.update(delivery.id, payload)
         : await packageDeliveriesAPI.create(payload);
       toast.success(delivery ? 'Envio atualizado com sucesso!' : 'Envio de embalagem registrado com sucesso!');
-      form.reset(emptyValues);
+      form.reset(emptyValues());
       onSuccess?.(saved);
     } catch (error: any) {
       console.error('Erro ao salvar envio de embalagem:', error);
@@ -142,20 +150,19 @@ export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: P
           render={({ field }) => (
             <FormItem>
               <FormLabel>Produtor *</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione um produtor" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {produtores.map((produtor) => (
-                    <SelectItem key={produtor.id} value={String(produtor.id)}>
-                      {produtor.name ?? produtor.nome}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <SearchCombobox
+                  value={field.value}
+                  placeholder="Selecione um produtor"
+                  onChange={field.onChange}
+                  options={produtores.map((produtor) => ({
+                    value: String(produtor.id),
+                    label: produtor.trade_name
+                      ? `${produtor.name ?? produtor.nome} (${produtor.trade_name})`
+                      : produtor.name ?? produtor.nome,
+                  }))}
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -181,6 +188,20 @@ export default function PackageDeliveryForm({ delivery, onSuccess, onCancel }: P
                   ))}
                 </SelectContent>
               </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="delivery_date"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Data do envio *</FormLabel>
+              <FormControl>
+                <Input type="date" {...field} />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
