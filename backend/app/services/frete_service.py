@@ -75,7 +75,7 @@ class FreteService:
         if not self.session.get(Carga, carga_id):
             raise ValueError(f"Carga not found: {carga_id}")
 
-    def _sync_conta_firma(self, carga_id: int | None, company_id: int) -> None:
+    def sync_conta_firma(self, carga_id: int | None, company_id: int) -> None:
         """Cria, atualiza ou remove a ContaFirma para o par (carga_id, company_id)."""
         if carga_id is None:
             return
@@ -118,6 +118,18 @@ class FreteService:
                 self.session.delete(conta)
 
     def create_frete(self, payload: FreteCreate) -> Frete:
+        freight = self.build_frete(payload)
+        self.sync_conta_firma(freight.carga_id, freight.company_id)
+        self.session.commit()
+        self.session.refresh(freight)
+        return freight
+
+    def build_frete(self, payload: FreteCreate) -> Frete:
+        """Calcula e adiciona o frete à sessão sem commit nem sync da conta da firma.
+
+        Permite que operações em lote (ex.: importação do PDF de descarga) gravem
+        vários fretes numa única transação.
+        """
         self._ensure_entities(payload.producer_id, payload.company_id)
         self._ensure_carga(payload.carga_id)
 
@@ -200,9 +212,6 @@ class FreteService:
 
         self.session.add(freight)
         self.session.flush()  # torna o frete visível na transação antes do sync
-        self._sync_conta_firma(freight.carga_id, freight.company_id)
-        self.session.commit()
-        self.session.refresh(freight)
         return freight
 
     def update_frete(self, frete_id: int, payload: FreteCreate) -> Frete:
@@ -295,8 +304,8 @@ class FreteService:
         self.session.flush()  # aplica as mudanças na transação antes do sync
         # Sync par antigo se mudou
         if old_carga_id != payload.carga_id or old_company_id != payload.company_id:
-            self._sync_conta_firma(old_carga_id, old_company_id)
-        self._sync_conta_firma(freight.carga_id, freight.company_id)
+            self.sync_conta_firma(old_carga_id, old_company_id)
+        self.sync_conta_firma(freight.carga_id, freight.company_id)
         self.session.commit()
         self.session.refresh(freight)
         return freight
@@ -309,5 +318,5 @@ class FreteService:
         company_id = freight.company_id
         self.session.delete(freight)
         self.session.flush()  # marca como deletado antes do sync
-        self._sync_conta_firma(carga_id, company_id)
+        self.sync_conta_firma(carga_id, company_id)
         self.session.commit()

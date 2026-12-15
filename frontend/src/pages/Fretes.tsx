@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Calendar, Eye, Pencil, Trash2, DollarSign, Box } from 'lucide-react';
+import { Plus, Search, Calendar, Eye, Pencil, Trash2, DollarSign, Box, FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import FreteForm from '@/components/forms/FreteForm';
+import ImportarDescargaPdfDialog from '@/components/fretes/ImportarDescargaPdfDialog';
 import { companiesAPI, embalagensAPI, fretesAPI, produtoresAPI, produtosAPI } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -31,6 +32,7 @@ export default function Fretes() {
   const [fretes, setFretes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [openModal, setOpenModal] = useState(false);
+  const [openImport, setOpenImport] = useState(false);
   const [selected, setSelected] = useState<any | null>(null);
   const [openView, setOpenView] = useState(false);
   const [openEdit, setOpenEdit] = useState(false);
@@ -243,6 +245,12 @@ export default function Fretes() {
               Acompanhe produtores, firmas e totais em tempo real.
             </p>
           </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => setOpenImport(true)}>
+            <FileUp className="mr-2 h-4 w-4" />
+            Importar PDF
+          </Button>
+          <ImportarDescargaPdfDialog open={openImport} onOpenChange={setOpenImport} onImported={loadFretes} />
           <Dialog open={openModal} onOpenChange={setOpenModal}>
             <DialogTrigger asChild>
               <Button className="w-full sm:w-auto">
@@ -263,6 +271,7 @@ export default function Fretes() {
               />
             </DialogContent>
           </Dialog>
+          </div>
         </div>
       </div>
 

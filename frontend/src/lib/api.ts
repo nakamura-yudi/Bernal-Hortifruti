@@ -373,6 +373,57 @@ export const fretesAPI = {
   },
 };
 
+// Importação de fretes pelo PDF "Relatório de Descarga"
+export type LinhaImportacaoPreview = {
+  firma: string;
+  produtor: string;
+  produto: string;
+  embalagem: string;
+  quantidade: number;
+  company_id: number | null;
+  producer_id: number | null;
+  product_id: number | null;
+  package_type_id: number | null;
+};
+
+export type ImportacaoPdfPreview = {
+  placa: string | null;
+  motorista: string | null;
+  data_carga: string | null;
+  total: number | null;
+  soma_linhas: number;
+  total_confere: boolean;
+  carga_sugerida_id: number | null;
+  linhas: LinhaImportacaoPreview[];
+};
+
+export type ImportacaoPdfConfirmar = {
+  carga_id: number;
+  linhas: {
+    company_id: number;
+    producer_id: number;
+    product_id: number;
+    package_type_id: number | null;
+    quantity: number;
+  }[];
+};
+
+export type ImportacaoPdfResultado = { fretes_criados: number; frete_ids: number[] };
+
+export const freteImportAPI = {
+  analisar: async (file: File): Promise<ImportacaoPdfPreview> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/fretes/importacao-pdf/analisar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  importar: async (data: ImportacaoPdfConfirmar): Promise<ImportacaoPdfResultado> =>
+    (await api.post('/fretes/importacao-pdf', data)).data,
+};
+
 // Diesel API
 export type DieselTank = {
   id: number;
