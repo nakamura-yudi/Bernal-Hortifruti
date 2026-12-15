@@ -12,8 +12,14 @@ const isLocalDevHost =
   typeof window !== 'undefined' &&
   ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
+// public/env-config.js só é preenchido pelo entrypoint do container (nginx). No `vite` de
+// desenvolvimento ele chega com o placeholder literal "${API_BASE_URL}", que não é uma URL.
+const runtimeApiBaseUrl = window.__APP_CONFIG__?.API_BASE_URL;
+const configuredApiBaseUrl =
+  runtimeApiBaseUrl && !runtimeApiBaseUrl.includes('${') ? runtimeApiBaseUrl : undefined;
+
 const API_BASE_URL =
-  window.__APP_CONFIG__?.API_BASE_URL ||
+  configuredApiBaseUrl ||
   import.meta.env.VITE_API_BASE_URL ||
   (isLocalDevHost ? 'http://localhost:8000/api/v1' : undefined) ||
   '/api/v1';
