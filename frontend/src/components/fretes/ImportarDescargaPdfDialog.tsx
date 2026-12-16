@@ -44,6 +44,10 @@ const TITULOS: Record<Categoria, string> = {
 const OBRIGATORIAS: Categoria[] = ['firma', 'produtor', 'produto'];
 const SEM_EMBALAGEM = 'sem-embalagem';
 
+const chaveFrete = (producerId: number | null, companyId: number | null) => `${producerId}-${companyId}`;
+const semAcento = (texto: string) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 const formatDateBr = (isoDate?: string | null) => (isoDate ? isoDate.split('-').reverse().join('/') : '—');
 const formatQtd = (value: number) => new Intl.NumberFormat('pt-BR').format(value);
 const formatMoney = (value: number) =>
@@ -84,12 +88,17 @@ export default function ImportarDescargaPdfDialog({
   const [vinculos, setVinculos] = useState<Vinculos | null>(null);
   const [cargaId, setCargaId] = useState('');
   const [excluidas, setExcluidas] = useState<Set<number>>(new Set());
+  // Fretes (produtor + firma) que tiveram emissão de nota; por padrão nenhum.
+  const [comNota, setComNota] = useState<Set<string>>(new Set());
+  const [servicoNotaId, setServicoNotaId] = useState('');
 
   const reset = () => {
     setPreview(null);
     setVinculos(null);
     setCargaId('');
     setExcluidas(new Set());
+    setComNota(new Set());
+    setServicoNotaId('');
     analisar.reset();
   };
 
@@ -106,9 +115,20 @@ export default function ImportarDescargaPdfDialog({
         setVinculos(vinculosIniciais(data));
         setCargaId(data.carga_sugerida_id ? String(data.carga_sugerida_id) : '');
         setExcluidas(new Set());
+        setComNota(new Set());
       },
     });
   };
+
+  // Sugere o serviço cadastrado como "Emissão de nota"; o usuário pode trocar.
+  const servicoNotaPadrao = useMemo(
+    () => cadastros.servicos.find((servico) => semAcento(servico.name).includes('nota')),
+    [cadastros.servicos],
+  );
+  const servicoNotaEscolhido = servicoNotaId || (servicoNotaPadrao ? String(servicoNotaPadrao.id) : '');
+  const precoNota = Number(
+    cadastros.servicos.find((servico) => String(servico.id) === servicoNotaEscolhido)?.unit_price ?? 0,
+  );
 
   const opcoes = useMemo<Record<Categoria, ComboOption[]>>(() => {
     const toOptions = (lista: Cadastro[]) =>
@@ -167,7 +187,10 @@ export default function ImportarDescargaPdfDialog({
       const embalagemPropria = ids.producer_id !== null && precos.proprio.has(ids.producer_id);
       const precoEmbalagem =
         ids.package_type_id && !embalagemPropria ? (precos.embalagem.get(ids.package_type_id) ?? 0) : 0;
-      const total = precoFrete === null ? null : (precoFrete + precoEmbalagem) * linha.quantidade;
+      const temNota = comNota.has(chaveFrete(ids.producer_id, ids.company_id));
+      const precoServicoNota = temNota ? precoNota : 0;
+      const total =
+        precoFrete === null ? null : (precoFrete + precoEmbalagem + precoServicoNota) * linha.quantidade;
       const completa = vinculada && (precoFrete !== null || !cadastros.precosDisponiveis);
       return {
         index,
@@ -179,17 +202,55 @@ export default function ImportarDescargaPdfDialog({
         origemPreco,
         precoEmbalagem,
         embalagemPropria,
+        temNota,
         total,
         incluida: !excluidas.has(index),
       };
     });
-  }, [preview, vinculos, excluidas, precos, cadastros.precosDisponiveis]);
+  }, [preview, vinculos, excluidas, precos, cadastros.precosDisponiveis, comNota, precoNota]);
 
   const incluidas = linhas.filter((item) => item.incluida);
   const pendentes = incluidas.filter((item) => !item.completa);
   const valorTotal = incluidas.reduce((soma, item) => soma + (item.total ?? 0), 0);
-  const totalFretes = new Set(incluidas.map((item) => `${item.ids.producer_id}-${item.ids.company_id}`)).size;
-  const podeImportar = Boolean(cargaId) && incluidas.length > 0 && pendentes.length === 0;
+  const totalFretes = new Set(incluidas.map((item) => chaveFrete(item.ids.producer_id, item.ids.company_id))).size;
+
+  // Um frete por produtor + firma, na ordem em que aparecem no PDF.
+  const fretesPrevistos = useMemo(() => {
+    const porChave = new Map<
+      string,
+      { chave: string; producerId: number; companyId: number; produtor: string; firma: string; quantidade: number }
+    >();
+    for (const { ids, linha, incluida, vinculada } of linhas) {
+      if (!incluida || !vinculada) continue;
+      const chave = chaveFrete(ids.producer_id, ids.company_id);
+      const atual = porChave.get(chave);
+      if (atual) {
+        atual.quantidade += linha.quantidade;
+      } else {
+        porChave.set(chave, {
+          chave,
+          producerId: ids.producer_id as number,
+          companyId: ids.company_id as number,
+          produtor: opcoes.produtor.find((o) => o.value === String(ids.producer_id))?.label ?? linha.produtor,
+          firma: opcoes.firma.find((o) => o.value === String(ids.company_id))?.label ?? linha.firma,
+          quantidade: linha.quantidade,
+        });
+      }
+    }
+    return [...porChave.values()];
+  }, [linhas, opcoes.produtor, opcoes.firma]);
+
+  const fretesComNota = fretesPrevistos.filter((frete) => comNota.has(frete.chave));
+  const notaSemServico = fretesComNota.length > 0 && !servicoNotaEscolhido;
+  const podeImportar = Boolean(cargaId) && incluidas.length > 0 && pendentes.length === 0 && !notaSemServico;
+
+  const toggleNota = (chave: string, marcar: boolean) =>
+    setComNota((atual) => {
+      const proximo = new Set(atual);
+      if (marcar) proximo.add(chave);
+      else proximo.delete(chave);
+      return proximo;
+    });
 
   const nomesPorCategoria = useMemo(() => {
     const resultado = {} as Record<Categoria, string[]>;
@@ -229,6 +290,11 @@ export default function ImportarDescargaPdfDialog({
           product_id: ids.product_id as number,
           package_type_id: ids.package_type_id,
           quantity: linha.quantidade,
+        })),
+        servico_nota_id: fretesComNota.length > 0 ? Number(servicoNotaEscolhido) : null,
+        fretes_com_nota: fretesComNota.map((frete) => ({
+          producer_id: frete.producerId,
+          company_id: frete.companyId,
         })),
       },
       {
@@ -361,6 +427,67 @@ export default function ImportarDescargaPdfDialog({
               </div>
             </div>
 
+            {fretesPrevistos.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold">Emissão de nota</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Marque os fretes que tiveram nota emitida: o serviço é cobrado por unidade em todos os
+                      itens do frete.
+                    </p>
+                  </div>
+                  {cadastros.servicosDisponiveis ? (
+                    <div className="w-full space-y-1 sm:w-72">
+                      <Label>Serviço cobrado</Label>
+                      <SearchCombobox
+                        value={servicoNotaEscolhido}
+                        placeholder="Escolha o serviço de nota"
+                        options={cadastros.servicos.map((servico) => ({
+                          value: String(servico.id),
+                          label: `${servico.name} (${formatMoney(Number(servico.unit_price))}/un.)`,
+                        }))}
+                        onChange={setServicoNotaId}
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-amber-600">
+                      Sem permissão para ver os serviços: não é possível cobrar emissão de nota.
+                    </p>
+                  )}
+                </div>
+                <div className="grid gap-2 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {fretesPrevistos.map((frete) => (
+                    <label
+                      key={frete.chave}
+                      className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg p-1 text-sm hover:bg-muted/40"
+                    >
+                      <Checkbox
+                        checked={comNota.has(frete.chave)}
+                        onCheckedChange={(checked) => toggleNota(frete.chave, checked === true)}
+                        disabled={!cadastros.servicosDisponiveis}
+                        aria-label={`Emitiu nota: ${frete.produtor} / ${frete.firma}`}
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium" title={frete.produtor}>
+                          {frete.produtor}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground" title={frete.firma}>
+                          {frete.firma}
+                          {comNota.has(frete.chave) && precoNota > 0 && (
+                            <> · nota {formatMoney(precoNota * frete.quantidade)}</>
+                          )}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {notaSemServico && (
+                  <p className="text-xs text-amber-600">Escolha o serviço de nota para importar.</p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <h3 className="font-semibold">Linhas do PDF</h3>
               <div className="rounded-xl border">
@@ -419,6 +546,11 @@ export default function ImportarDescargaPdfDialog({
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-right font-medium">
                           {valores.total !== null ? formatMoney(valores.total) : '—'}
+                          {valores.temNota && (
+                            <Badge variant="secondary" className="ml-2">
+                              nota
+                            </Badge>
+                          )}
                           {!completa && incluida && (
                             <AlertTriangle className="ml-2 inline h-4 w-4 text-amber-500" />
                           )}

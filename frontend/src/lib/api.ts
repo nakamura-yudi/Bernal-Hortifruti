@@ -412,6 +412,9 @@ export type ImportacaoPdfConfirmar = {
     package_type_id: number | null;
     quantity: number;
   }[];
+  // Serviço cobrado nos fretes (produtor + firma) que tiveram emissão de nota.
+  servico_nota_id?: number | null;
+  fretes_com_nota?: { producer_id: number; company_id: number }[];
 };
 
 export type ImportacaoPdfResultado = { fretes_criados: number; frete_ids: number[] };
