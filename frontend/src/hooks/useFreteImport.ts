@@ -9,6 +9,7 @@ import {
   producerProductPricesAPI,
   produtoresAPI,
   produtosAPI,
+  servicesAPI,
   type ImportacaoPdfConfirmar,
 } from '@/lib/api';
 
@@ -23,6 +24,7 @@ export type Cadastro = {
 };
 type PrecoProdutor = { producer_id: number; product_id: number; unit_price: number | string };
 type TarifaPadrao = { product_id: number; rate_per_unit: number | string };
+export type Servico = { id: number; name: string; unit_price: number | string; is_active: boolean };
 export type CargaResumo = { id: number; load_date: string; status?: string | null };
 
 const asList = <T,>(data: unknown): T[] =>
@@ -50,6 +52,7 @@ export const useCadastrosImportacao = (enabled: boolean) => {
     ...options,
   });
   const tarifasPadrao = useQuery({ queryKey: ['freight-service-rates'], queryFn: freightRatesAPI.list, ...options });
+  const servicos = useQuery({ queryKey: ['services'], queryFn: servicesAPI.list, ...options });
   return {
     // Sem price:view as listas de preço retornam 403: o diálogo só deixa de exibir os valores.
     precosDisponiveis: precosProdutor.isSuccess && tarifasPadrao.isSuccess,
@@ -60,6 +63,9 @@ export const useCadastrosImportacao = (enabled: boolean) => {
     produtores: asList<Cadastro>(produtores.data),
     produtos: asList<Cadastro>(produtos.data),
     embalagens: asList<Cadastro>(embalagens.data),
+    // Sem service:view a lista retorna 403: aí não dá para marcar emissão de nota.
+    servicos: asList<Servico>(servicos.data).filter((servico) => servico.is_active),
+    servicosDisponiveis: servicos.isSuccess,
   };
 };
 

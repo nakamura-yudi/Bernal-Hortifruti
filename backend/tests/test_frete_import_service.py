@@ -11,7 +11,7 @@ from app.models.frete import Frete, FreightServiceRate
 from app.models.produto import Produto
 from app.models.produtor import Produtor
 from app.models.veiculo import Veiculo
-from app.schemas.frete_import import ImportacaoPdfConfirmar, LinhaImportacaoConfirmar
+from app.schemas.frete_import import FreteComNota, ImportacaoPdfConfirmar, LinhaImportacaoConfirmar
 from app.services.frete_import_service import (
     CargaJaPossuiFretes,
     FreteImportService,
@@ -302,3 +302,79 @@ def test_item_importado_usa_a_embalagem_como_unidade(db_session, cadastros):
     (frete,) = FreteImportService(db_session).importar(payload)
 
     assert [item.unit for item in frete.items] == ["Caixeta", "caixa"]
+
+
+# ── Emissão de nota ──────────────────────────────────────────────────────────
+
+
+@pytest.fixture()
+def servico_nota(db_session):
+    from app.models.service import Service
+
+    servico = Service(name="Emissão de nota", unit_price=1.5)
+    db_session.add(servico)
+    db_session.commit()
+    return servico
+
+
+def test_frete_marcado_com_nota_cobra_o_servico_de_emissao(db_session, cadastros, servico_nota):
+    c = cadastros
+    payload = ImportacaoPdfConfirmar(
+        carga_id=c["carga"].id,
+        servico_nota_id=servico_nota.id,
+        fretes_com_nota=[FreteComNota(producer_id=c["leticia"].id, company_id=c["ap"].id)],
+        linhas=[
+            _linha(c, "leticia", "ap", "acerola", None, 10),
+            _linha(c, "leticia", "ap", "jaca", None, 2),
+            _linha(c, "jose", "agata", "acerola", None, 5),
+        ],
+    )
+
+    fretes = FreteImportService(db_session).importar(payload)
+
+    com_nota = next(f for f in fretes if f.producer_id == c["leticia"].id)
+    sem_nota = next(f for f in fretes if f.producer_id == c["jose"].id)
+    assert [item.service_ids for item in com_nota.items] == [[servico_nota.id], [servico_nota.id]]
+    assert float(com_nota.service_amount) == (10 + 2) * 1.5
+    assert float(com_nota.total_amount) == 10 * 3 + 2 * 4 + (10 + 2) * 1.5
+    assert [item.service_ids for item in sem_nota.items] == [[]]
+    assert float(sem_nota.service_amount) == 0
+
+
+def test_sem_marcacao_nenhum_frete_cobra_nota(db_session, cadastros, servico_nota):
+    c = cadastros
+    payload = ImportacaoPdfConfirmar(
+        carga_id=c["carga"].id,
+        servico_nota_id=servico_nota.id,
+        linhas=[_linha(c, "leticia", "ap", "acerola", None, 10)],
+    )
+
+    (frete,) = FreteImportService(db_session).importar(payload)
+
+    assert float(frete.service_amount) == 0
+
+
+def test_frete_com_nota_exige_servico_de_nota():
+    with pytest.raises(ValueError):
+        ImportacaoPdfConfirmar(
+            carga_id=1,
+            fretes_com_nota=[FreteComNota(producer_id=1, company_id=1)],
+            linhas=[LinhaImportacaoConfirmar(producer_id=1, company_id=1, product_id=1, quantity=1)],
+        )
+
+
+def test_servico_de_nota_inativo_recusa_a_importacao(db_session, cadastros, servico_nota):
+    c = cadastros
+    servico_nota.is_active = False
+    db_session.commit()
+    payload = ImportacaoPdfConfirmar(
+        carga_id=c["carga"].id,
+        servico_nota_id=servico_nota.id,
+        fretes_com_nota=[FreteComNota(producer_id=c["leticia"].id, company_id=c["ap"].id)],
+        linhas=[_linha(c, "leticia", "ap", "acerola", None, 10)],
+    )
+
+    with pytest.raises(ImportacaoInvalida):
+        FreteImportService(db_session).importar(payload)
+
+    assert db_session.scalars(select(Frete)).all() == []

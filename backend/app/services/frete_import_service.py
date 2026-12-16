@@ -143,12 +143,16 @@ class FreteImportService:
         for linha in payload.linhas:
             grupos[(linha.producer_id, linha.company_id)].append(linha)
 
+        com_nota = {(frete.producer_id, frete.company_id) for frete in payload.fretes_com_nota}
         frete_service = FreteService(self.session)
         fretes: list[Frete] = []
         try:
             for (producer_id, company_id), linhas in grupos.items():
                 produtor = self.session.get(Produtor, producer_id)
                 own_packaging = bool(produtor and produtor.uses_own_packaging)
+                servicos = (
+                    [payload.servico_nota_id] if (producer_id, company_id) in com_nota else []
+                )
                 fretes.append(
                     frete_service.build_frete(
                         FreteCreate(
@@ -160,6 +164,7 @@ class FreteImportService:
                                     product_id=linha.product_id,
                                     quantity=linha.quantity,
                                     unit=self._unidade(linha.package_type_id),
+                                    service_ids=servicos,
                                 )
                                 for linha in linhas
                             ],

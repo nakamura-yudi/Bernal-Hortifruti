@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class LinhaImportacaoPreview(BaseModel):
@@ -38,9 +38,24 @@ class LinhaImportacaoConfirmar(BaseModel):
     quantity: float = Field(gt=0)
 
 
+class FreteComNota(BaseModel):
+    """Frete (produtor + firma) que teve emissão de nota e paga o serviço de nota."""
+
+    producer_id: int
+    company_id: int
+
+
 class ImportacaoPdfConfirmar(BaseModel):
     carga_id: int
     linhas: list[LinhaImportacaoConfirmar] = Field(min_length=1)
+    servico_nota_id: int | None = None
+    fretes_com_nota: list[FreteComNota] = []
+
+    @model_validator(mode="after")
+    def _nota_exige_servico(self) -> "ImportacaoPdfConfirmar":
+        if self.fretes_com_nota and self.servico_nota_id is None:
+            raise ValueError("Informe o serviço de emissão de nota para os fretes marcados com nota")
+        return self
 
 
 class ImportacaoPdfResultado(BaseModel):
