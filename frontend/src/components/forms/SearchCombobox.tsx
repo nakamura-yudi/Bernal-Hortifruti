@@ -33,9 +33,10 @@ export function SearchCombobox({ value, options, placeholder, onChange }: Search
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between"
+          className="w-full min-w-0 justify-between"
+          title={selected?.label}
         >
-          {selected?.label ?? placeholder}
+          <span className="truncate">{selected?.label ?? placeholder}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

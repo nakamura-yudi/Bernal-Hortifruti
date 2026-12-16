@@ -330,7 +330,7 @@ export default function ImportarDescargaPdfDialog({
               <h3 className="font-semibold">Vínculos com os cadastros</h3>
               <div className="grid gap-4 lg:grid-cols-2">
                 {(Object.keys(TITULOS) as Categoria[]).map((categoria) => (
-                  <div key={categoria} className="space-y-2 rounded-xl border p-3">
+                  <div key={categoria} className="min-w-0 space-y-2 rounded-xl border p-3">
                     <p className="text-sm font-medium">
                       {TITULOS[categoria]}
                       {categoria === 'embalagem' && (
@@ -340,8 +340,8 @@ export default function ImportarDescargaPdfDialog({
                     {(nomesPorCategoria[categoria] ?? []).map((nome) => {
                       const vinculado = Boolean(vinculos?.[categoria][nome]);
                       return (
-                        <div key={nome} className="grid items-center gap-2 sm:grid-cols-[1fr_1.4fr]">
-                          <span className="flex items-center gap-2 text-sm">
+                        <div key={nome} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                          <span className="flex min-w-0 items-center gap-2 text-sm">
                             {!vinculado && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />}
                             <span className="truncate" title={nome}>
                               {nome}
