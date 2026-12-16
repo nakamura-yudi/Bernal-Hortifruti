@@ -141,3 +141,13 @@ def test_usuario_sem_perfil_e_bloqueado(db_session, client_as, cadastro):
 
     assert client.post(ANALISAR, files=_pdf_file()).status_code == 403
     assert client.post(IMPORTAR, json=_payload(cadastro)).status_code == 403
+
+
+def test_frete_com_nota_sem_servico_de_nota_retorna_422(db_session, client_as, cadastro):
+    client = client_as(_user(db_session, "op@x.com", "OPERADOR_FRETE", ["freight:create"]))
+    payload = _payload(cadastro)
+    payload["fretes_com_nota"] = [
+        {"producer_id": cadastro["produtor"].id, "company_id": cadastro["firma"].id}
+    ]
+
+    assert client.post(IMPORTAR, json=payload).status_code == 422
